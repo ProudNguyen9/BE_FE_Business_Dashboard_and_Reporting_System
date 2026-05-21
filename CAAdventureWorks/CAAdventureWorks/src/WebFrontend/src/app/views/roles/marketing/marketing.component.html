@@ -1,0 +1,447 @@
+<div class="sales-app marketing-app">
+  <div class="sales-content marketing-content">
+    <div class="mb-3 d-flex gap-2 justify-content-end sales-action-buttons">
+      <div class="ai-pdf-toggle" [class.ai-pdf-toggle-active]="includeAiAssessment()">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch" [checked]="includeAiAssessment()"
+            [disabled]="aiAssessmentLoading()" (change)="toggleAiAssessment($any($event.target).checked)" />
+          <label class="form-check-label">Đánh giá AI</label>
+        </div>
+      </div>
+      <button cButton color="danger" type="button" class="action-btn export-btn" (click)="exportPDF()"
+        [disabled]="aiAssessmentLoading()">
+        <svg cIcon name="cilCloudDownload" class="me-1"></svg>
+        {{ aiAssessmentLoading() ? 'AI đang xử lý...' : 'Xuất PDF' }}
+      </button>
+      <button cButton color="secondary" variant="outline" type="button" class="action-btn light-btn secondary-btn"
+        (click)="customizeLayout()">
+        <svg cIcon name="cilSettings" class="me-1"></svg>
+        Tùy chỉnh bố cục
+      </button>
+      <button cButton color="success" variant="outline" type="button" class="action-btn light-btn success-btn"
+        (click)="saveFilter()">
+        <svg cIcon name="cilSave" class="me-1"></svg>
+        Lưu bộ lọc
+      </button>
+      <button cButton color="warning" variant="outline" type="button" class="action-btn light-btn warning-btn"
+        (click)="resetFilters()">
+        <span class="button-icon me-1" aria-hidden="true">↻</span>
+        Đặt lại
+      </button>
+    </div>
+
+    <c-card class="mb-3">
+      <c-card-body>
+        <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+          <c-row class="align-items-end g-3">
+            <c-col md="3">
+              <label cLabel for="campaignType" class="small">Loại chiến dịch</label>
+              <select cSelect formControlName="campaignType" id="campaignType">
+                <option value="All">Tất cả chiến dịch</option>
+                <option value="Seasonal">Seasonal</option>
+                <option value="Flash Sale">Flash Sale</option>
+                <option value="Acquisition">Acquisition</option>
+                <option value="Partner Push">Partner Push</option>
+              </select>
+            </c-col>
+
+            <c-col md="3">
+              <label cLabel for="reviewSentiment" class="small">Tình trạng phản hồi</label>
+              <select cSelect formControlName="reviewSentiment" id="reviewSentiment">
+                <option value="All">Tất cả</option>
+                <option value="Positive">Tích cực</option>
+                <option value="Neutral">Trung lập</option>
+                <option value="Negative">Tiêu cực</option>
+              </select>
+            </c-col>
+
+            <c-col md="3">
+              <label cLabel for="targetSegment" class="small">Phân khúc mục tiêu</label>
+              <select cSelect formControlName="targetSegment" id="targetSegment">
+                <option value="All">Toàn bộ phân khúc</option>
+                <option value="High Potential">High Potential</option>
+                <option value="Growth">Growth</option>
+                <option value="Nurture">Nurture</option>
+              </select>
+            </c-col>
+
+            <c-col md="3">
+              <button cButton type="submit" color="primary" class="w-100 apply-btn">
+                <span class="button-icon me-1" aria-hidden="true">⌕</span>
+                Áp dụng
+              </button>
+            </c-col>
+          </c-row>
+        </form>
+      </c-card-body>
+    </c-card>
+
+    <c-row class="g-4 mb-4">
+      @for (card of kpiCards(); track card.label; let i = $index) {
+      <c-col sm="6" xl="3">
+        <c-widget-stat-a [color]="i === 0 ? 'primary' : i === 1 ? 'info' : i === 2 ? 'warning' : 'success'">
+          <ng-template cTemplateId="widgetValueTemplate" ngPreserveWhitespaces>
+            @if (card.format === 'percent') {
+            {{ card.value | percent:'1.1-1' }}
+            } @else if (card.format === 'currency') {
+            {{ card.value | number:'1.0-0' }}
+            } @else if (card.format === 'decimal') {
+            {{ card.value | number:'1.2-2' }}
+            } @else {
+            {{ card.value | number:'1.0-0' }}
+            }
+          </ng-template>
+          <ng-template cTemplateId="widgetTitleTemplate">
+            <div class="sales-widget-title-block">
+              <div class="sales-widget-label">{{ card.label }}</div>
+              <div class="sales-widget-note">Theo dõi ROI, mức đóng góp và tốc độ phản hồi thị trường</div>
+            </div>
+          </ng-template>
+          <ng-template cTemplateId="widgetActionTemplate">
+            <button cButton class="p-0 text-white sales-widget-action" color="transparent" type="button" tabindex="-1"
+              aria-hidden="true">
+              <svg cIcon name="cilOptions"></svg>
+            </button>
+          </ng-template>
+          <ng-template cTemplateId="widgetChartTemplate">
+            <c-chart
+              [data]="i === 0
+                ? { labels: ['May','Jun','Jul','Aug','Sep','Oct'], datasets: [{ label: 'Revenue', backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#5856d6', pointHoverBorderColor: '#5856d6', data: [180, 220, 260, 310, 355, 398] }] }
+                : i === 1
+                  ? { labels: ['May','Jun','Jul','Aug','Sep','Oct'], datasets: [{ label: 'Orders', backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#39f', pointHoverBorderColor: '#39f', data: [78, 90, 112, 126, 144, 160] }] }
+                  : i === 2
+                    ? { labels: ['May','Jun','Jul','Aug','Sep','Oct'], datasets: [{ label: 'Contribution', backgroundColor: 'rgba(255,255,255,.2)', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#f9b115', data: [12, 14, 16, 18, 20, 21], fill: true }] }
+                    : { labels: ['May','Jun','Jul','Aug','Sep','Oct'], datasets: [{ label: 'ROI', backgroundColor: 'rgba(255,255,255,.2)', borderColor: 'rgba(255,255,255,.55)', data: [1.6, 1.8, 2.1, 2.3, 2.5, 2.7], fill: true }] }"
+              [options]="{ plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false }, ticks: { display: false } }, y: { display: false, grid: { display: false }, ticks: { display: false } } }, elements: { line: { borderWidth: 1.5, tension: 0.35 }, point: { radius: 3, hitRadius: 10, hoverRadius: 3 } } }"
+              class="mt-2 mx-3" height="70" type="line"></c-chart>
+          </ng-template>
+        </c-widget-stat-a>
+      </c-col>
+      }
+    </c-row>
+
+    <c-row class="g-4 mb-4">
+      @for (item of brandHealthCards(); track item.label) {
+      <c-col sm="6" xl="3">
+        <c-card class="health-metric-card">
+          <c-card-body>
+            <div class="health-metric-value">{{ item.value | number:'1.1-1' }}{{ item.suffix }}</div>
+            <div class="health-metric-label">{{ item.label }}</div>
+            <div class="health-metric-progress">
+              <div class="health-metric-progress-bar" [class]="item.tone" [style.width.%]="item.progress"></div>
+            </div>
+          </c-card-body>
+        </c-card>
+      </c-col>
+      }
+    </c-row>
+
+    <!-- Edit Mode Banner -->
+    @if (isEditMode()) {
+    <div class="gridster-edit-banner">
+      <span class="banner-text">
+        <svg cIcon name="cilOptions" class="banner-icon"></svg>
+        Đang chỉnh sửa bố cục — Kéo thả và resize để tùy chỉnh
+      </span>
+      <div class="banner-actions">
+        <button cButton color="warning" size="sm" variant="outline" class="reset-btn" (click)="resetLayout()">
+          <span class="button-icon me-1">↻</span>
+          Đặt lại
+        </button>
+        <button cButton color="primary" size="sm" (click)="toggleEditMode()">
+          <svg cIcon name="cilCheck" class="me-1"></svg>
+          Lưu &amp; thoát
+        </button>
+        <div class="chart-picker-wrapper">
+          <button cButton color="light" size="sm" variant="outline" (click)="toggleChartPicker($event)">
+            <svg cIcon name="cilChartBar" class="me-1"></svg>
+            Chọn biểu đồ để hiển thị
+          </button>
+          @if (showChartPicker()) {
+          <div class="chart-picker-dropdown" (click)="onPickerClick($event)">
+            <div class="picker-section-title">Biểu đồ đang hiển thị</div>
+            @for (chart of availableCharts; track chart.id) {
+            @if (isChartVisible(chart.id)) {
+            <label class="picker-item">
+              <input type="checkbox" [checked]="true" (change)="toggleChartVisibility(chart.id)" />
+              <span class="picker-label">{{ chart.label }}</span>
+            </label>
+            }
+            }
+            @if (hiddenChartIds().size > 0) {
+            <div class="picker-section-title mt-2">Biểu đồ đang ẩn</div>
+            @for (chart of availableCharts; track chart.id) {
+            @if (!isChartVisible(chart.id)) {
+            <label class="picker-item hidden-chart-item">
+              <span class="picker-label">{{ chart.label }}</span>
+              <button cButton color="primary" size="xs" variant="outline" class="add-chart-btn"
+                (click)="addChartToGrid(chart.id)">
+                <svg cIcon name="cilPlus"></svg>
+                Thêm
+              </button>
+            </label>
+            }
+            }
+            }
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!-- Gridster Charts Grid -->
+    <gridster [options]="gridsterOptions()" class="marketing-gridster">
+      <!-- Doanh thu theo loại campaign -->
+      @if (isChartVisible('campaign-revenue')) {
+      <gridster-item [item]="getItem('campaign-revenue')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Doanh thu theo loại campaign</strong>
+                <small class="text-body-secondary ms-2">Bar chart</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="campaignRevenueByTypeChartData()"
+              [options]="campaignRevenueByTypeOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Hiệu suất campaign theo thời gian -->
+      @if (isChartVisible('campaign-trend')) {
+      <gridster-item [item]="getItem('campaign-trend')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Hiệu suất campaign theo thời gian</strong>
+                <small class="text-body-secondary ms-2">Line / Area</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="line" [data]="campaignTrendChartData()" [options]="campaignTrendOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Phân bổ rating review -->
+      @if (isChartVisible('review-rating')) {
+      <gridster-item [item]="getItem('review-rating')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Phân bổ rating review</strong>
+                <small class="text-body-secondary ms-2">Brand & Product Reviews</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="pie" [data]="reviewRatingChartData()" [options]="reviewRatingOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Khối lượng review theo tháng -->
+      @if (isChartVisible('review-volume')) {
+      <gridster-item [item]="getItem('review-volume')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Khối lượng review theo tháng</strong>
+                <small class="text-body-secondary ms-2">Review volume</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="reviewVolumeChartData()" [options]="reviewVolumeOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Funnel khách hàng mục tiêu -->
+      @if (isChartVisible('targeting-funnel')) {
+      <gridster-item [item]="getItem('targeting-funnel')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Funnel khách hàng mục tiêu</strong>
+                <small class="text-body-secondary ms-2">Targeting segments</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="targetingFunnelChartData()" [options]="targetingFunnelOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+      <!-- Top campaign mang lại doanh thu -->
+      @if (isChartVisible('top-campaigns')) {
+      <gridster-item [item]="getItem('top-campaigns')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header>
+            <strong>Top campaign mang lại doanh thu</strong>
+            <small class="text-body-secondary ms-2">Campaign ROI</small>
+          </c-card-header>
+          <c-card-body>
+            <div class="table-responsive sales-table-responsive">
+              <table cTable [hover]="true" [striped]="true" class="small sales-data-table">
+                <thead>
+                  <tr>
+                    <th>Campaign</th>
+                    <th>Type</th>
+                    <th>Revenue</th>
+                    <th>Orders</th>
+                    <th>ROI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of topCampaignRows(); track item.specialOfferId) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ item.description }}</div>
+                      <div class="text-body-secondary small">{{ item.category }}</div>
+                    </td>
+                    <td><span class="badge bg-primary">{{ item.type }}</span></td>
+                    <td>{{ item.revenue | number:'1.0-0' }}</td>
+                    <td>{{ item.orders | number:'1.0-0' }}</td>
+                    <td>{{ item.roi | number:'1.2-2' }}</td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Review 1-2 sao cần xử lý -->
+      @if (isChartVisible('low-rating-reviews')) {
+      <gridster-item [item]="getItem('low-rating-reviews')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header>
+            <strong>Review 1-2 sao cần xử lý</strong>
+            <small class="text-body-secondary ms-2">Khủng hoảng thương hiệu</small>
+          </c-card-header>
+          <c-card-body>
+            <div class="table-responsive sales-table-responsive">
+              <table cTable [hover]="true" [striped]="true" class="small sales-data-table">
+                <thead>
+                  <tr>
+                    <th>Reviewer</th>
+                    <th>Product</th>
+                    <th>Rating</th>
+                    <th>Comments</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of lowRatingReviews(); track item.reviewer + item.reviewDate) {
+                  <tr>
+                    <td>{{ item.reviewer }}</td>
+                    <td>{{ item.product }}</td>
+                    <td><span class="badge bg-danger">{{ item.rating }} sao</span></td>
+                    <td class="marketing-comment-cell">{{ item.comment }}</td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Danh sách cửa hàng mục tiêu -->
+      @if (isChartVisible('target-stores')) {
+      <gridster-item [item]="getItem('target-stores')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header>
+            <strong>Danh sách cửa hàng mục tiêu</strong>
+            <small class="text-body-secondary ms-2">Demographics & segmentation</small>
+          </c-card-header>
+          <c-card-body>
+            <div class="table-responsive sales-table-responsive">
+              <table cTable [hover]="true" [striped]="true" class="small sales-data-table">
+                <thead>
+                  <tr>
+                    <th>Store</th>
+                    <th>Region</th>
+                    <th>Segment</th>
+                    <th>Area</th>
+                    <th>Lead Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of filteredStoreSegments(); track item.name) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ item.name }}</div>
+                      <div class="text-body-secondary small">{{ item.annualRevenueBand }}</div>
+                    </td>
+                    <td>{{ item.region }}</td>
+                    <td><span class="badge bg-info">{{ item.segment }}</span></td>
+                    <td>{{ item.floorArea | number:'1.0-0' }} ft²</td>
+                    <td>{{ item.leadScore | number:'1.0-0' }}</td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Data list remarketing -->
+      @if (isChartVisible('remarketing-list')) {
+      <gridster-item [item]="getItem('remarketing-list')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header>
+            <strong>Data list remarketing</strong>
+            <small class="text-body-secondary ms-2">Email marketing / CRM</small>
+          </c-card-header>
+          <c-card-body>
+            <div class="table-responsive sales-table-responsive">
+              <table cTable [hover]="true" [striped]="true" class="small sales-data-table">
+                <thead>
+                  <tr>
+                    <th>Khách hàng</th>
+                    <th>Email</th>
+                    <th>Audience</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (lead of leadContacts(); track lead.email) {
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ lead.fullName }}</div>
+                      <div class="text-body-secondary small">{{ lead.campaign }}</div>
+                    </td>
+                    <td>{{ lead.email }}</td>
+                    <td><span class="badge bg-success">{{ lead.audience }}</span></td>
+                  </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+    </gridster>
+  </div>
+</div>

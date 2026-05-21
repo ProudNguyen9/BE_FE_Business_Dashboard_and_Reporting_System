@@ -1,0 +1,387 @@
+<div class="sales-app hr-app">
+  <div class="sales-content hr-content">
+    @if (errorMessage()) {
+    <div class="error-overlay">
+      <svg cIcon name="cilWarning" class="error-icon"></svg>
+      <h3>{{ errorMessage() }}</h3>
+      <button class="btn-retry" (click)="loadDashboard()">Retry</button>
+    </div>
+    }
+
+    @if (!errorMessage()) {
+    <div class="mb-3 d-flex gap-2 justify-content-end sales-action-buttons">
+      <div class="ai-pdf-toggle" [class.ai-pdf-toggle-active]="includeAiAssessment()">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch"
+            [checked]="includeAiAssessment()" [disabled]="aiAssessmentLoading()"
+            (change)="toggleAiAssessment($any($event.target).checked)" />
+          <label class="form-check-label">Đánh giá AI</label>
+        </div>
+      </div>
+<button cButton color="danger" type="button" class="action-btn export-btn" (click)="exportPDF()"
+        [disabled]="aiAssessmentLoading()">
+        <svg cIcon name="cilCloudDownload" class="me-1"></svg>
+        {{ aiAssessmentLoading() ? 'AI đang xử lý...' : 'Xuất PDF' }}
+      </button>
+      <button cButton color="secondary" variant="outline" type="button" class="action-btn light-btn secondary-btn"
+        (click)="customizeLayout()">
+        <svg cIcon name="cilSettings" class="me-1"></svg>
+        Tùy chỉnh bố cục
+      </button>
+      <button cButton color="success" variant="outline" type="button" class="action-btn light-btn success-btn"
+        (click)="saveFilter()">
+        <svg cIcon name="cilSave" class="me-1"></svg>
+        Lưu bộ lọc
+      </button>
+      <button cButton color="warning" variant="outline" type="button" class="action-btn light-btn warning-btn"
+        (click)="resetFilters()">
+        <span class="button-icon me-1" aria-hidden="true">↻</span>
+        Đặt lại
+      </button>
+    </div>
+
+    <c-card class="mb-3">
+      <c-card-body>
+        <form [formGroup]="filterForm" (ngSubmit)="loadDashboard()">
+          <c-row class="align-items-end g-3">
+            <c-col md="2">
+              <label cLabel for="startDate" class="small">Từ ngày</label>
+              <input cFormControl type="date" formControlName="startDate" id="startDate" />
+            </c-col>
+
+            <c-col md="2">
+              <label cLabel for="endDate" class="small">Đến ngày</label>
+              <input cFormControl type="date" formControlName="endDate" id="endDate" />
+            </c-col>
+
+            <c-col md="3">
+              <label cLabel for="departmentId" class="small">Phòng ban</label>
+              <select cSelect formControlName="departmentId" id="departmentId">
+                <option [ngValue]="null">Tất cả phòng ban</option>
+                @for (dept of dashboard()?.filterOptions?.departments; track dept.id) {
+                <option [ngValue]="dept.id">{{ dept.name }}</option>
+                }
+              </select>
+            </c-col>
+
+            <c-col md="2">
+              <label cLabel for="gender" class="small">Giới tính</label>
+              <select cSelect formControlName="gender" id="gender">
+                <option [ngValue]="null">Tất cả</option>
+                <option value="M">Nam</option>
+                <option value="F">Nữ</option>
+              </select>
+            </c-col>
+
+            <c-col md="3">
+              <button cButton type="submit" color="primary" class="w-100 apply-btn">
+                <span class="button-icon me-1" aria-hidden="true">⌕</span>
+                Áp dụng
+              </button>
+            </c-col>
+
+            <c-col md="3">
+              <c-form-check>
+                <input cFormCheckInput type="checkbox" formControlName="salariedOnly" id="salariedOnly" />
+                <label cLabel for="salariedOnly" class="small">Chỉ lương tháng</label>
+              </c-form-check>
+            </c-col>
+
+            <c-col md="3">
+              <c-form-check>
+                <input cFormCheckInput type="checkbox" formControlName="activeOnly" id="activeOnly" />
+                <label cLabel for="activeOnly" class="small">Chỉ NV hoạt động</label>
+              </c-form-check>
+            </c-col>
+          </c-row>
+        </form>
+      </c-card-body>
+    </c-card>
+
+    <c-row class="g-4 mb-4">
+      @for (card of [
+      {
+      label: 'Tổng nhân viên',
+      format: 'number',
+      value: dashboard()?.overview?.totalEmployees
+      },
+      {
+      label: 'NV hoạt động',
+      format: 'number',
+      value: dashboard()?.overview?.activeEmployees
+      },
+      {
+      label: 'Số phòng ban',
+      format: 'number',
+      value: dashboard()?.overview?.totalDepartments
+      },
+      {
+      label: 'Lương TB/giờ',
+      format: 'currency',
+      value: dashboard()?.overview?.averagePayRate
+      }
+      ]; track card.label; let i = $index) {
+      <c-col sm="6" xl="3">
+        <c-widget-stat-a [color]="i === 0 ? 'primary' : i === 1 ? 'info' : i === 2 ? 'warning' : 'danger'">
+          <ng-template cTemplateId="widgetValueTemplate" ngPreserveWhitespaces>
+            @if (card.value == null) {
+            --
+            } @else if (card.format === 'currency') {
+            {{ card.value | currency:'USD':'symbol':'1.0-2' }}
+            } @else {
+            {{ card.value | number:'1.0-0' }}
+            }
+          </ng-template>
+          <ng-template cTemplateId="widgetTitleTemplate">
+            <div class="sales-widget-title-block">
+              <div class="sales-widget-label">{{ card.label }}</div>
+              <div class="sales-widget-note">Cập nhật theo bộ lọc hiện tại</div>
+            </div>
+          </ng-template>
+          <ng-template cTemplateId="widgetActionTemplate">
+            <button cButton class="p-0 text-white sales-widget-action" color="transparent" type="button" tabindex="-1"
+              aria-hidden="true">
+              <svg cIcon name="cilOptions"></svg>
+            </button>
+          </ng-template>
+          <ng-template cTemplateId="widgetChartTemplate">
+            <c-chart
+              [data]="i === 0
+                ? { labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul'], datasets: [{ label: 'Employees', backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#5856d6', pointHoverBorderColor: '#5856d6', data: [42, 48, 44, 52, 57, 61, 66] }] }
+                : i === 1
+                  ? { labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul'], datasets: [{ label: 'Active', backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#39f', pointHoverBorderColor: '#39f', data: [35, 39, 41, 44, 47, 49, 53] }] }
+                  : i === 2
+                    ? { labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul'], datasets: [{ label: 'Departments', backgroundColor: 'rgba(255,255,255,.2)', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#f9b115', pointHoverBorderColor: '#f9b115', data: [8, 8, 9, 9, 10, 10, 10], fill: true }] }
+                    : { labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'], datasets: [{ label: 'Average Pay', backgroundColor: 'rgba(255,255,255,.2)', borderColor: 'rgba(255,255,255,.55)', data: [28, 31, 30, 34, 33, 36, 37, 39], barPercentage: 0.7 }] }"
+              [options]="i === 0
+                ? { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false }, ticks: { display: false } }, y: { min: 30, max: 75, display: false, grid: { display: false }, ticks: { display: false } } }, elements: { line: { borderWidth: 1, tension: 0.4 }, point: { radius: 4, hitRadius: 10, hoverRadius: 4 } } }
+                : i === 1
+                  ? { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false }, ticks: { display: false } }, y: { min: 25, max: 60, display: false, grid: { display: false }, ticks: { display: false } } }, elements: { line: { borderWidth: 1, tension: 0 }, point: { radius: 4, hitRadius: 10, hoverRadius: 4 } } }
+                  : i === 2
+                    ? { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { display: false }, y: { display: false } }, elements: { line: { borderWidth: 2, tension: 0.4 }, point: { radius: 0, hitRadius: 10, hoverRadius: 4 } } }
+                    : { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false, drawTicks: false }, ticks: { display: false } }, y: { display: false, grid: { display: false }, ticks: { display: false } } }, elements: {} }"
+              [class]="i === 2 ? 'mt-2' : 'mt-2 mx-3'" height="70" [type]="i === 3 ? 'bar' : 'line'"></c-chart>
+          </ng-template>
+        </c-widget-stat-a>
+      </c-col>
+      }
+    </c-row>
+
+    <!-- Health Metric Cards -->
+    <c-row class="mb-3 g-4">
+      @for (item of healthCards(); track item.label; let i = $index) {
+      <c-col xl="3" md="6" sm="6">
+        <c-card class="health-metric-card mb-0">
+          <c-card-body>
+            <div class="health-metric-value">
+              {{ item.value | number:item.digits }}{{ item.suffix }}
+            </div>
+            <div class="health-metric-label">{{ item.label }}</div>
+            <div class="health-metric-progress">
+              <div class="health-metric-progress-bar" [class.progress-success]="i === 0" [class.progress-info]="i === 1"
+                [class.progress-warning]="i === 2" [class.progress-primary]="i === 3" [style.width.%]="item.progress">
+              </div>
+            </div>
+          </c-card-body>
+        </c-card>
+      </c-col>
+      }
+    </c-row>
+
+    <!-- Edit Mode Banner -->
+    @if (isEditMode()) {
+    <div class="gridster-edit-banner">
+      <span class="banner-text">
+        <svg cIcon name="cilOptions" class="banner-icon"></svg>
+        Đang chỉnh sửa bố cục — Kéo thả và resize để tùy chỉnh
+      </span>
+      <div class="banner-actions">
+        <button cButton color="warning" size="sm" variant="outline" class="reset-btn" (click)="resetLayout()">
+          <span class="button-icon me-1">↻</span>
+          Đặt lại
+        </button>
+        <button cButton color="primary" size="sm" (click)="toggleEditMode()">
+          <svg cIcon name="cilCheck" class="me-1"></svg>
+          Lưu &amp; thoát
+        </button>
+        <div class="chart-picker-wrapper">
+          <button cButton color="light" size="sm" variant="outline" (click)="toggleChartPicker($event)">
+            <svg cIcon name="cilChartBar" class="me-1"></svg>
+            Chọn biểu đồ để hiển thị
+          </button>
+          @if (showChartPicker()) {
+          <div class="chart-picker-dropdown" (click)="onPickerClick($event)">
+            <div class="picker-section-title">Biểu đồ đang hiển thị</div>
+            @for (chart of availableCharts; track chart.id) {
+            @if (isChartVisible(chart.id)) {
+            <label class="picker-item">
+              <input type="checkbox" [checked]="true" (change)="toggleChartVisibility(chart.id)" />
+              <span class="picker-label">{{ chart.label }}</span>
+            </label>
+            }
+            }
+            @if (hiddenChartIds().size > 0) {
+            <div class="picker-section-title mt-2">Biểu đồ đang ẩn</div>
+            @for (chart of availableCharts; track chart.id) {
+            @if (!isChartVisible(chart.id)) {
+            <label class="picker-item hidden-chart-item">
+              <span class="picker-label">{{ chart.label }}</span>
+              <button cButton color="primary" size="xs" variant="outline" class="add-chart-btn"
+                (click)="addChartToGrid(chart.id)">
+                <svg cIcon name="cilPlus"></svg>
+                Thêm
+              </button>
+            </label>
+            }
+            }
+            }
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!-- Gridster Charts Grid -->
+    <gridster [options]="gridsterOptions()" class="hr-gridster">
+
+      <!-- Xu hướng tuyển dụng -->
+      @if (isChartVisible('employee-trend')) {
+      <gridster-item [item]="getItem('employee-trend')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Xu hướng tuyển dụng</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ đường</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            @if (dashboard()?.employeeTrend?.length) {
+            <c-chart type="line" [data]="employeeTrendChartData()" [options]="employeeTrendOptions"></c-chart>
+            }
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Phân bố giới tính -->
+      @if (isChartVisible('gender-distribution')) {
+      <gridster-item [item]="getItem('gender-distribution')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Phân bố giới tính</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ tròn</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="doughnut" [data]="genderChartData()" [options]="genderChartOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Thâm niên nhân viên -->
+      @if (isChartVisible('tenure-distribution')) {
+      <gridster-item [item]="getItem('tenure-distribution')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Thâm niên nhân viên</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ cột</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="tenureChartData()" [options]="tenureChartOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Mức lương theo phòng ban -->
+      @if (isChartVisible('pay-rate-comparison')) {
+      <gridster-item [item]="getItem('pay-rate-comparison')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Mức lương theo phòng ban</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ kết hợp</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="payRateChartData()" [options]="payRateChartOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Phân bố ca làm việc -->
+      @if (isChartVisible('shift-distribution')) {
+      <gridster-item [item]="getItem('shift-distribution')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Phân bố ca làm việc</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ tròn</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="doughnut" [data]="shiftChartData()" [options]="shiftChartOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Nhân viên theo phòng ban -->
+      @if (isChartVisible('department-distribution')) {
+      <gridster-item [item]="getItem('department-distribution')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Nhân viên theo phòng ban</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ xếp hạng</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="departmentChartData()" [options]="departmentChartOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Top chức danh -->
+      @if (isChartVisible('job-title-distribution')) {
+      <gridster-item [item]="getItem('job-title-distribution')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Top chức danh</strong>
+                <small class="text-body-secondary ms-2">Biểu đồ thanh ngang</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="jobTitleChartData()" [options]="jobTitleChartOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+    </gridster>
+
+    }
+  </div>
+</div>

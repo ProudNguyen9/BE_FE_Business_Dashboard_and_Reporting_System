@@ -1,0 +1,389 @@
+<!-- Sales Dashboard -->
+<div class="sales-app">
+
+  <!-- Main Content -->
+  <div class="sales-content">
+
+    <!-- Error State -->
+    @if (errorMessage()) {
+    <div class="error-overlay">
+      <svg cIcon name="cilWarning" class="error-icon"></svg>
+      <h3>{{ errorMessage() }}</h3>
+      <button class="btn-retry" (click)="loadDashboard()">Retry</button>
+    </div>
+    }
+
+    <!-- Dashboard Content -->
+    @if (!errorMessage()) {
+
+    <!-- Action Buttons - No Background -->
+    <div class="mb-3 d-flex gap-2 justify-content-end sales-action-buttons">
+      <div class="ai-pdf-toggle" [class.ai-pdf-toggle-active]="includeAiAssessment()">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch"
+            [checked]="includeAiAssessment()" [disabled]="aiAssessmentLoading()"
+            (change)="toggleAiAssessment($any($event.target).checked)" />
+          <label class="form-check-label">Đánh giá AI</label>
+        </div>
+      </div>
+<button cButton color="danger" type="button" class="action-btn export-btn" (click)="exportPDF()"
+        [disabled]="aiAssessmentLoading()">
+        <svg cIcon name="cilCloudDownload" class="me-1"></svg>
+        {{ aiAssessmentLoading() ? 'AI đang xử lý...' : 'Xuất PDF' }}
+      </button>
+      <button cButton color="secondary" variant="outline" type="button" class="action-btn light-btn secondary-btn"
+        (click)="customizeLayout()">
+        <svg cIcon name="cilSettings" class="me-1"></svg>
+        Tùy chỉnh bố cục
+      </button>
+      <button cButton color="success" variant="outline" type="button" class="action-btn light-btn success-btn"
+        (click)="saveFilter()">
+        <svg cIcon name="cilSave" class="me-1"></svg>
+        Lưu bộ lọc
+      </button>
+      <button cButton color="warning" variant="outline" type="button" class="action-btn light-btn warning-btn"
+        (click)="resetFilters()">
+        <span class="button-icon me-1" aria-hidden="true">↻</span>
+        Đặt lại
+      </button>
+    </div>
+
+    <!-- Filters Card -->
+    <c-card class="mb-3">
+      <c-card-body>
+        <form [formGroup]="filterForm" (ngSubmit)="loadDashboard()">
+          <!-- Filter Row -->
+          <c-row class="align-items-end">
+            <c-col md="2">
+              <label cLabel for="startDate" class="small">Từ ngày</label>
+              <input cFormControl type="date" formControlName="startDate" id="startDate" />
+            </c-col>
+
+            <c-col md="2">
+              <label cLabel for="endDate" class="small">Đến ngày</label>
+              <input cFormControl type="date" formControlName="endDate" id="endDate" />
+            </c-col>
+
+            <c-col md="2">
+              <label cLabel for="territoryId" class="small">Vùng</label>
+              <select cSelect formControlName="territoryId" id="territoryId">
+                <option [ngValue]="null">Tất cả vùng</option>
+                @for (territory of dashboard()?.filterOptions?.territories; track territory.id) {
+                <option [ngValue]="territory.id">{{ territory.name }}</option>
+                }
+              </select>
+            </c-col>
+
+            <c-col md="2">
+              <label cLabel for="productCategoryId" class="small">Danh mục</label>
+              <select cSelect formControlName="productCategoryId" id="productCategoryId">
+                <option [ngValue]="null">Tất cả danh mục</option>
+                @for (cat of dashboard()?.filterOptions?.categories; track cat.id) {
+                <option [ngValue]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </c-col>
+
+            <c-col md="2">
+              <label cLabel for="onlineOrderFlag" class="small">Kênh bán</label>
+              <select cSelect formControlName="onlineOrderFlag" id="onlineOrderFlag">
+                <option [ngValue]="null">Tất cả</option>
+                <option [ngValue]="true">Trực tuyến</option>
+                <option [ngValue]="false">Cửa hàng</option>
+              </select>
+            </c-col>
+
+            <c-col md="2">
+              <button cButton type="submit" color="primary" class="w-100 apply-btn">
+                <span class="button-icon me-1" aria-hidden="true">⌕</span>
+                Áp dụng
+              </button>
+            </c-col>
+          </c-row>
+        </form>
+      </c-card-body>
+    </c-card>
+
+    <c-row class="g-4 mb-4">
+      @for (card of [
+      {
+      label: 'Tổng doanh thu',
+      format: 'currency',
+      value: dashboard()?.overview?.totalRevenue
+      },
+      {
+      label: 'Tổng đơn hàng',
+      format: 'number',
+      value: dashboard()?.overview?.totalOrders
+      },
+      {
+      label: 'Số lượng bán',
+      format: 'number',
+      value: dashboard()?.overview?.unitsSold
+      },
+      {
+      label: 'Giá trị TB/đơn',
+      format: 'currency',
+      value: dashboard()?.overview?.averageOrderValue
+      }
+      ]; track card.label; let i = $index) {
+      <c-col sm="6" xl="3">
+        <c-widget-stat-a [color]="i === 0 ? 'primary' : i === 1 ? 'info' : i === 2 ? 'warning' : 'danger'">
+          <ng-template cTemplateId="widgetValueTemplate" ngPreserveWhitespaces>
+            @if (card.value == null) {
+            --
+            } @else if (card.format === 'currency') {
+            {{ card.value | currency:'USD':'symbol':'1.0-0' }}
+            } @else {
+            {{ card.value | number:'1.0-0' }}
+            }
+          </ng-template>
+          <ng-template cTemplateId="widgetTitleTemplate">
+            <div class="sales-widget-title-block">
+              <div class="sales-widget-label">{{ card.label }}</div>
+              <div class="sales-widget-note">Cập nhật theo bộ lọc hiện tại</div>
+            </div>
+          </ng-template>
+          <ng-template cTemplateId="widgetActionTemplate">
+            <button cButton class="p-0 text-white sales-widget-action" color="transparent" type="button" tabindex="-1"
+              aria-hidden="true">
+              <svg cIcon name="cilOptions"></svg>
+            </button>
+          </ng-template>
+          <ng-template cTemplateId="widgetChartTemplate">
+            <c-chart
+              [data]="i === 0
+                ? { labels: ['January','February','March','April','May','June','July'], datasets: [{ label: 'My First dataset', backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#5856d6', pointHoverBorderColor: '#5856d6', data: [65, 59, 84, 84, 51, 55, 40] }] }
+                : i === 1
+                  ? { labels: ['January','February','March','April','May','June','July'], datasets: [{ label: 'My Second dataset', backgroundColor: 'transparent', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#39f', pointHoverBorderColor: '#39f', data: [1, 18, 9, 17, 34, 22, 11] }] }
+                  : i === 2
+                    ? { labels: ['January','February','March','April','May','June','July'], datasets: [{ label: 'My Third dataset', backgroundColor: 'rgba(255,255,255,.2)', borderColor: 'rgba(255,255,255,.55)', pointBackgroundColor: '#f9b115', pointHoverBorderColor: '#f9b115', data: [78, 81, 80, 45, 34, 12, 40], fill: true }] }
+                    : { labels: ['January','February','March','April','May','June','July','August','September','October','November','December','January','February','March','April'], datasets: [{ label: 'My Fourth dataset', backgroundColor: 'rgba(255,255,255,.2)', borderColor: 'rgba(255,255,255,.55)', data: [78, 81, 80, 45, 34, 12, 40, 85, 65, 23, 12, 98, 34, 84, 67, 82], barPercentage: 0.7 }] }"
+              [options]="i === 0
+                ? { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false }, ticks: { display: false } }, y: { min: 30, max: 89, display: false, grid: { display: false }, ticks: { display: false } } }, elements: { line: { borderWidth: 1, tension: 0.4 }, point: { radius: 4, hitRadius: 10, hoverRadius: 4 } } }
+                : i === 1
+                  ? { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false }, ticks: { display: false } }, y: { min: -9, max: 39, display: false, grid: { display: false }, ticks: { display: false } } }, elements: { line: { borderWidth: 1, tension: 0 }, point: { radius: 4, hitRadius: 10, hoverRadius: 4 } } }
+                  : i === 2
+                    ? { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { display: false }, y: { display: false } }, elements: { line: { borderWidth: 2, tension: 0.4 }, point: { radius: 0, hitRadius: 10, hoverRadius: 4 } } }
+                    : { plugins: { legend: { display: false }, tooltip: { enabled: false } }, maintainAspectRatio: false, scales: { x: { border: { display: false }, grid: { display: false, drawTicks: false }, ticks: { display: false } }, y: { display: false, grid: { display: false }, ticks: { display: false } } }, elements: {} }"
+              [class]="i === 2 ? 'mt-2' : 'mt-2 mx-3'" height="70" [type]="i === 3 ? 'bar' : 'line'"></c-chart>
+          </ng-template>
+        </c-widget-stat-a>
+      </c-col>
+      }
+    </c-row>
+
+    <!-- Edit Mode Banner -->
+    @if (isEditMode()) {
+    <div class="gridster-edit-banner">
+      <span class="banner-text">
+        <svg cIcon name="cilOptions" class="banner-icon"></svg>
+        Đang chỉnh sửa bố cục — Kéo thả và resize để tùy chỉnh
+      </span>
+      <div class="banner-actions">
+        <button cButton color="warning" size="sm" variant="outline" class="reset-btn" (click)="resetLayout()">
+          <span class="button-icon me-1">↻</span>
+          Đặt lại
+        </button>
+        <button cButton color="primary" size="sm" (click)="toggleEditMode()">
+          <svg cIcon name="cilCheck" class="me-1"></svg>
+          Lưu &amp; thoát
+        </button>
+        <div class="chart-picker-wrapper">
+          <button cButton color="light" size="sm" variant="outline" (click)="toggleChartPicker($event)">
+            <svg cIcon name="cilChartBar" class="me-1"></svg>
+            Chọn biểu đồ để hiển thị
+          </button>
+          @if (showChartPicker()) {
+          <div class="chart-picker-dropdown" (click)="onPickerClick($event)">
+            <div class="picker-section-title">Biểu đồ đang hiển thị</div>
+            @for (chart of availableCharts; track chart.id) {
+            @if (isChartVisible(chart.id)) {
+            <label class="picker-item">
+              <input type="checkbox" [checked]="true" (change)="toggleChartVisibility(chart.id)" />
+              <span class="picker-label">{{ chart.label }}</span>
+            </label>
+            }
+            }
+            @if (hiddenChartIds().size > 0) {
+            <div class="picker-section-title mt-2">Biểu đồ đang ẩn</div>
+            @for (chart of availableCharts; track chart.id) {
+            @if (!isChartVisible(chart.id)) {
+            <label class="picker-item hidden-chart-item">
+              <span class="picker-label">{{ chart.label }}</span>
+              <button cButton color="primary" size="xs" variant="outline" class="add-chart-btn"
+                (click)="addChartToGrid(chart.id)">
+                <svg cIcon name="cilPlus"></svg>
+                Thêm
+              </button>
+            </label>
+            }
+            }
+            }
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!-- Gridster Charts Grid -->
+    <gridster [options]="gridsterOptions()" class="sales-gridster">
+      <!-- Phân khúc khách hàng -->
+      @if (isChartVisible('customer-segment')) {
+      <gridster-item [item]="getItem('customer-segment')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Phân khúc khách hàng</strong>
+                <small class="text-body-secondary ms-2">Cơ cấu doanh thu theo nhóm khách hàng</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="pie" [data]="customerSegmentChartData()" [options]="customerSegmentOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Phân loại sản phẩm -->
+      @if (isChartVisible('category-mix')) {
+      <gridster-item [item]="getItem('category-mix')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Phân loại sản phẩm</strong>
+                <small class="text-body-secondary ms-2">Cơ cấu doanh thu theo ngành hàng</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="categoryMixChartData()" [options]="categoryMixOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Đơn hàng và tăng trưởng -->
+      @if (isChartVisible('order-growth')) {
+      <gridster-item [item]="getItem('order-growth')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Đơn hàng và tăng trưởng</strong>
+                <small class="text-body-secondary ms-2">Theo dõi quy mô và đà tăng trưởng</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="orderGrowthChartData()" [options]="orderGrowthOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Xu hướng doanh thu -->
+      @if (isChartVisible('revenue-trend')) {
+      <gridster-item [item]="getItem('revenue-trend')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Xu hướng doanh thu</strong>
+                <small class="text-body-secondary ms-2">Tổng quan điều hành</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="line" [data]="revenueTrendChartData()" [options]="revenueTrendOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Trạng thái đơn hàng -->
+      @if (isChartVisible('order-status')) {
+      <gridster-item [item]="getItem('order-status')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Trạng thái đơn hàng</strong>
+                <small class="text-body-secondary ms-2">Cơ cấu vận hành</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="doughnut" [data]="orderStatusChartData()" [options]="orderStatusOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Sản phẩm bán chạy -->
+      @if (isChartVisible('top-products')) {
+      <gridster-item [item]="getItem('top-products')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Sản phẩm bán chạy</strong>
+                <small class="text-body-secondary ms-2">Xếp hạng theo doanh thu</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="topProductsChartData()" [options]="topProductsOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Doanh số theo vùng -->
+      @if (isChartVisible('territory-sales')) {
+      <gridster-item [item]="getItem('territory-sales')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Doanh số theo vùng</strong>
+                <small class="text-body-secondary ms-2">Hiệu quả kinh doanh theo khu vực</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="territoryChartData()" [options]="territoryOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+
+      <!-- Top khách hàng -->
+      @if (isChartVisible('top-customers')) {
+      <gridster-item [item]="getItem('top-customers')!">
+        <c-card class="mb-0 h-100">
+          <c-card-header class="chart-card-header">
+            <div class="chart-header-content">
+              <div>
+                <strong>Top khách hàng theo doanh thu</strong>
+                <small class="text-body-secondary ms-2">Xếp hạng khách hàng trọng điểm</small>
+              </div>
+            </div>
+          </c-card-header>
+          <c-card-body>
+            <c-chart type="bar" [data]="topCustomersChartData()" [options]="topCustomersOptions"></c-chart>
+          </c-card-body>
+        </c-card>
+      </gridster-item>
+      }
+    </gridster>
+
+    }
+
+  </div>
+
+</div>

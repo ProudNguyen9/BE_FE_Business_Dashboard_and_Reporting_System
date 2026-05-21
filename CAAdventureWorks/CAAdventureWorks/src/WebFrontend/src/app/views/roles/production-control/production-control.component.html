@@ -1,0 +1,323 @@
+<div class="purchasing-app">
+  <div class="purchasing-content">
+    @if (errorMessage()) {
+    <div class="error-overlay">
+      <svg cIcon name="cilWarning" class="error-icon"></svg>
+      <h3>{{ errorMessage() }}</h3>
+      <button class="btn-retry" (click)="loadDashboard(true)">Tải lại</button>
+    </div>
+    }
+
+    @if (!errorMessage() && controlDashboard()) {
+    <div class="production-control-shell">
+      <div class="mb-3 d-flex gap-2 justify-content-end sales-action-buttons">
+      <div class="ai-pdf-toggle" [class.ai-pdf-toggle-active]="includeAiAssessment()">
+        <div class="form-check form-switch mb-0">
+          <input class="form-check-input" type="checkbox" role="switch"
+            [checked]="includeAiAssessment()" [disabled]="aiAssessmentLoading()"
+            (change)="toggleAiAssessment($any($event.target).checked)" />
+          <label class="form-check-label">Đánh giá AI</label>
+        </div>
+      </div>
+<button cButton color="danger" type="button" class="action-btn export-btn" (click)="exportPDF()"
+        [disabled]="aiAssessmentLoading()">
+          <svg cIcon name="cilCloudDownload" class="me-1"></svg>
+          {{ aiAssessmentLoading() ? 'AI đang xử lý...' : 'Xuất PDF' }}
+        </button>
+        <button cButton color="secondary" variant="outline" type="button" class="action-btn light-btn secondary-btn"
+          (click)="customizeLayout()">
+          <svg cIcon name="cilSettings" class="me-1"></svg>
+          Tùy chỉnh bố cục
+        </button>
+        <button cButton color="success" variant="outline" type="button" class="action-btn light-btn success-btn"
+          (click)="saveFilter()">
+          <svg cIcon name="cilSave" class="me-1"></svg>
+          Lưu bộ lọc
+        </button>
+        <button cButton color="warning" variant="outline" type="button" class="action-btn light-btn warning-btn"
+          (click)="resetFilters()">
+          <span class="button-icon me-1" aria-hidden="true">↻</span>
+          Đặt lại
+        </button>
+      </div>
+
+
+
+      <c-card class="mb-3 filter-shell-card">
+        <c-card-body>
+          <form [formGroup]="filterForm" (ngSubmit)="loadDashboard(true)">
+            <div class="filter-grid-compact production-control-filter-grid">
+              <div class="filter-item filter-item-date">
+                <label cLabel for="startDate" class="small">Từ ngày</label>
+                <input cFormControl type="date" formControlName="startDate" id="startDate" />
+              </div>
+
+              <div class="filter-item filter-item-date">
+                <label cLabel for="endDate" class="small">Đến ngày</label>
+                <input cFormControl type="date" formControlName="endDate" id="endDate" />
+              </div>
+
+              <div class="filter-item filter-item-wide">
+                <label cLabel for="productId" class="small">Sản phẩm</label>
+                <select cSelect formControlName="productId" id="productId">
+                  <option [ngValue]="null">Tất cả sản phẩm</option>
+                  @for (product of controlDashboard()?.filterOptions?.products; track product.id) {
+                  <option [ngValue]="product.id">{{ product.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="filter-check-item">
+                <c-form-check>
+                  <input cFormCheckInput type="checkbox" formControlName="finishedGoodsOnly" id="finishedGoodsOnly" />
+                  <label cLabel for="finishedGoodsOnly" class="small">Chỉ thành phẩm</label>
+                </c-form-check>
+              </div>
+
+              <div class="filter-action-item">
+                <button cButton type="submit" color="primary" class="apply-btn">
+                  <span class="button-icon me-1" aria-hidden="true">⌕</span>
+                  Áp dụng
+                </button>
+              </div>
+
+              <div class="filter-item filter-item-wide">
+                <label cLabel for="productCategoryId" class="small">Ngành hàng</label>
+                <select cSelect formControlName="productCategoryId" id="productCategoryId">
+                  <option [ngValue]="null">Tất cả ngành hàng</option>
+                  @for (category of controlDashboard()?.filterOptions?.productCategories; track category.id) {
+                  <option [ngValue]="category.id">{{ category.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="filter-item filter-item-wide">
+                <label cLabel for="locationId" class="small">Khu vực sản xuất</label>
+                <select cSelect formControlName="locationId" id="locationId">
+                  <option [ngValue]="null">Tất cả vị trí</option>
+                  @for (location of controlDashboard()?.filterOptions?.locations; track location.id) {
+                  <option [ngValue]="location.id">{{ location.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="filter-item filter-item-wide">
+                <label cLabel for="scrapReasonId" class="small">Nguyên nhân phế phẩm</label>
+                <select cSelect formControlName="scrapReasonId" id="scrapReasonId">
+                  <option [ngValue]="null">Tất cả nguyên nhân</option>
+                  @for (reason of controlDashboard()?.filterOptions?.scrapReasons; track reason.id) {
+                  <option [ngValue]="reason.id">{{ reason.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="filter-check-item">
+                <c-form-check>
+                  <input cFormCheckInput type="checkbox" formControlName="makeOnly" id="makeOnly" />
+                  <label cLabel for="makeOnly" class="small">Chỉ tự sản xuất</label>
+                </c-form-check>
+              </div>
+
+              <div class="filter-check-item">
+                <c-form-check>
+                  <input cFormCheckInput type="checkbox" formControlName="openOnly" id="openOnly" />
+                  <label cLabel for="openOnly" class="small">Chỉ lệnh mở</label>
+                </c-form-check>
+              </div>
+
+              <div class="filter-check-item">
+                <c-form-check>
+                  <input cFormCheckInput type="checkbox" formControlName="delayedOnly" id="delayedOnly" />
+                  <label cLabel for="delayedOnly" class="small">Chỉ lệnh trễ hạn</label>
+                </c-form-check>
+              </div>
+
+              <div class="filter-check-item">
+                <c-form-check>
+                  <input cFormCheckInput type="checkbox" formControlName="safetyStockOnly" id="safetyStockOnly" />
+                  <label cLabel for="safetyStockOnly" class="small">Chỉ safety stock</label>
+                </c-form-check>
+              </div>
+            </div>
+          </form>
+        </c-card-body>
+      </c-card>
+
+      <c-row class="g-4 mb-4">
+        @for (card of summaryCards(); track card.key) {
+        <c-col sm="6" xl="3">
+          <c-widget-stat-a [color]="card.color">
+            <ng-template cTemplateId="widgetValueTemplate" ngPreserveWhitespaces>
+              {{ card.value | number:'1.0-0' }}
+            </ng-template>
+            <ng-template cTemplateId="widgetTitleTemplate">
+              <div class="sales-widget-title-block">
+                <div class="sales-widget-label">{{ card.label }}</div>
+                <div class="sales-widget-note">{{ card.note }}</div>
+              </div>
+            </ng-template>
+            <ng-template cTemplateId="widgetActionTemplate">
+              <button cButton class="p-0 text-white sales-widget-action" color="transparent" type="button" tabindex="-1"
+                aria-hidden="true">
+                <svg cIcon name="cilOptions"></svg>
+              </button>
+            </ng-template>
+            <ng-template cTemplateId="widgetChartTemplate">
+              <c-chart [data]="card.chartData" [options]="card.chartOptions" [type]="card.chartType" class="mt-2 mx-2"
+                height="70"></c-chart>
+            </ng-template>
+          </c-widget-stat-a>
+        </c-col>
+        }
+      </c-row>
+
+      <div class="production-control-shell-grid">
+        @if (isEditMode()) {
+        <div class="gridster-edit-banner">
+          <span class="banner-text">
+            <svg cIcon name="cilOptions" class="banner-icon"></svg>
+            Đang chỉnh sửa bố cục — Kéo thả và resize để tùy chỉnh
+          </span>
+          <div class="banner-actions">
+            <button cButton color="warning" size="sm" variant="outline" class="reset-btn" (click)="resetLayout()">
+              <span class="button-icon me-1">↻</span>
+              Đặt lại
+            </button>
+            <button cButton color="primary" size="sm" (click)="toggleEditMode()">
+              <svg cIcon name="cilCheck" class="me-1"></svg>
+              Lưu &amp; thoát
+            </button>
+            <div class="chart-picker-wrapper">
+              <button cButton color="light" size="sm" variant="outline" (click)="toggleChartPicker($event)">
+                <svg cIcon name="cilChartBar" class="me-1"></svg>
+                Chọn biểu đồ để hiển thị
+              </button>
+              @if (showChartPicker()) {
+              <div class="chart-picker-dropdown" (click)="onPickerClick($event)">
+                <div class="picker-section-title">Biểu đồ đang hiển thị</div>
+                @for (chart of availableCharts; track chart.id) {
+                @if (isChartVisible(chart.id)) {
+                <label class="picker-item">
+                  <input type="checkbox" [checked]="true" (change)="toggleChartVisibility(chart.id)" />
+                  <span class="picker-label">{{ chart.label }}</span>
+                </label>
+                }
+                }
+                @if (hiddenChartIds().size > 0) {
+                <div class="picker-section-title mt-2">Biểu đồ đang ẩn</div>
+                @for (chart of availableCharts; track chart.id) {
+                @if (!isChartVisible(chart.id)) {
+                <label class="picker-item hidden-chart-item">
+                  <span class="picker-label">{{ chart.label }}</span>
+                  <button cButton color="primary" size="xs" variant="outline" class="add-chart-btn"
+                    (click)="addChartToGrid(chart.id)">
+                    <svg cIcon name="cilPlus"></svg>
+                    Thêm
+                  </button>
+                </label>
+                }
+                }
+                }
+              </div>
+              }
+            </div>
+          </div>
+        </div>
+        }
+
+        <gridster [options]="gridsterOptions()" class="prod-control-gridster">
+          @if (isChartVisible('exception-summary')) {
+          <gridster-item [item]="getItem('exception-summary')!">
+            <c-card class="mb-0 h-100">
+              <c-card-header class="chart-card-header">
+                <div class="chart-header-content">
+                  <div>
+                    <strong>Xu hướng lệnh trễ hạn</strong>
+                    <small class="text-body-secondary ms-2">Theo tháng trong phạm vi lọc hiện tại</small>
+                  </div>
+                </div>
+              </c-card-header>
+              <c-card-body>
+                <c-chart type="bar" [data]="delayedTrendChartData()" [options]="delayedTrendOptions"></c-chart>
+              </c-card-body>
+            </c-card>
+          </gridster-item>
+          }
+
+          @if (isChartVisible('exception-mix')) {
+          <gridster-item [item]="getItem('exception-mix')!">
+            <c-card class="mb-0 h-100">
+              <c-card-header class="chart-card-header">
+                <div class="chart-header-content">
+                  <div>
+                    <strong>Cơ cấu ngoại lệ</strong>
+                    <small class="text-body-secondary ms-2">Tỷ trọng các nhóm cảnh báo chính</small>
+                  </div>
+                </div>
+              </c-card-header>
+              <c-card-body>
+                <c-chart type="doughnut" [data]="exceptionMixChartData()" [options]="exceptionMixOptions"></c-chart>
+              </c-card-body>
+            </c-card>
+          </gridster-item>
+          }
+
+          @if (isChartVisible('top-scrap')) {
+          <gridster-item [item]="getItem('top-scrap')!">
+            <c-card class="mb-0 h-100">
+              <c-card-header class="chart-card-header">
+                <div class="chart-header-content">
+                  <div>
+                    <strong>Top sản phẩm scrap cao</strong>
+                    <small class="text-body-secondary ms-2">Ưu tiên xử lý lỗi nổi bật</small>
+                  </div>
+                </div>
+              </c-card-header>
+              <c-card-body>
+                <c-chart type="bar" [data]="topScrapChartData()" [options]="topScrapOptions"></c-chart>
+              </c-card-body>
+            </c-card>
+          </gridster-item>
+          }
+
+          @if (isChartVisible('location-load')) {
+          <gridster-item [item]="getItem('location-load')!">
+            <c-card class="mb-0 h-100">
+              <c-card-header class="chart-card-header">
+                <div class="chart-header-content">
+                  <div>
+                    <strong>Phân bổ lệnh mở theo khu vực</strong>
+                    <small class="text-body-secondary ms-2">Điểm nóng vận hành cần theo dõi</small>
+                  </div>
+                </div>
+              </c-card-header>
+              <c-card-body>
+                <c-chart type="bar" [data]="locationLoadChartData()" [options]="locationLoadOptions"></c-chart>
+              </c-card-body>
+            </c-card>
+          </gridster-item>
+          }
+
+          @if (isChartVisible('shortage-by-category')) {
+          <gridster-item [item]="getItem('shortage-by-category')!">
+            <c-card class="mb-0 h-100">
+              <c-card-header class="chart-card-header">
+                <div class="chart-header-content">
+                  <div>
+                    <strong>Thiếu hụt safety stock theo ngành hàng</strong>
+                    <small class="text-body-secondary ms-2">Tập trung nhóm sản phẩm cần bổ sung nhanh</small>
+                  </div>
+                </div>
+              </c-card-header>
+              <c-card-body>
+                <c-chart type="bar" [data]="shortageByCategoryChartData()" [options]="shortageByCategoryOptions"></c-chart>
+              </c-card-body>
+            </c-card>
+          </gridster-item>
+          }
+        </gridster>
+      </div>
+    </div>
+    }
+  </div>
+</div>

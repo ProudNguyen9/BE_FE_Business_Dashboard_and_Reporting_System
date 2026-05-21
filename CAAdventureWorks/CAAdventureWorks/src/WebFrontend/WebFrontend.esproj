@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>library</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <IsAspireProjectResource>false</IsAspireProjectResource>
+    <OutputPath>bin\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Watch Include="..\..\src\WebFrontend\**\*" />
+  </ItemGroup>
+</Project>
